@@ -1,4 +1,3 @@
-
 import os
 import requests
 from datetime import datetime, timezone
@@ -9,6 +8,7 @@ app = Flask(__name__)
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 OWNER_ID = int(os.environ["OWNER_ID"])
 WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"]
+BASE_URL = os.environ.get("RENDER_EXTERNAL_URL")
 
 API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
@@ -28,63 +28,48 @@ def home():
 
 @app.route("/webhook", methods=["POST"])
 def webhook():
-    if request.headers.get("X-Telegram-Bot-Api-Secret-Token") != WEBHOOK_SECRET:
+    if request.headers.get(
+        "X-Telegram-Bot-Api-Secret-Token"
+    ) != WEBHOOK_SECRET:
         return "Forbidden", 403
 
     update = request.get_json(silent=True) or {}
     message = update.get("message", {})
     chat = message.get("chat", {})
     user_id = chat.get("id")
-    text = message.get("text", "").strip()
+    command = message.get("text", "").strip()
 
     if not user_id or user_id != OWNER_ID:
         return "OK", 200
 
-    if text == "/start":
-        send_message(user_id,
-            "Привет! Это Ratnik3000Bot.\n\n"
-            "Выбери команду:\n"
-            "/help — помощь\n"
-            "/ping — проверка работы\n"
-            "/time — время\n"
-            "/profile — профиль\n"
-            "/about — информация"
-        )
+    replies = {
+        "/start": "Привет! Ratnik3000Bot запущен.\nНапиши /help.",
+        "/help": "Команды:\n/start\n/help\n/ping\n/time\n/profile\n/about",
+        "/ping": "Бот работает!",
+        "/profile": f"Твой Telegram ID: {user_id}",
+        "/about": "Ratnik3000Bot — личный помощник."
+    }
 
-    elif text == "/help":
-        send_message(user_id,
-            "Команды:\n"
-            "/start — главное меню\n"
-            "/help — помощь\n"
-            "/ping — проверка\n"
-            "/time — время UTC\n"
-            "/profile — профиль\n"
-            "/about — о боте"
-        )
-
-    elif text == "/ping":
-        send_message(user_id, "Бот работает!")
-
-    elif text == "/time":
+    if command == "/time":
         now = datetime.now(timezone.utc)
-        send_message(user_id, "Время UTC: " + now.strftime("%H:%M:%S"))
-
-    elif text == "/profile":
-        send_message(user_id, f"Твой Telegram ID: {user_id}")
-
-    elif text == "/about":
-        send_message(user_id,
-            "Ratnik3000Bot — личный Telegram-помощник."
-        )
-
+        answer = "Время UTC: " + now.strftime("%H:%M:%S")
     else:
-        send_message(user_id, "Неизвестная команда. Напиши /help.")
+        answer = replies.get(command, "Неизвестная команда. Напиши /help.")
 
+    send_message(user_id, answer)
     return "OK", 200
 
 
+if BASE_URL:
+    requests.post(
+        f"{API}/setWebhook",
+        json={
+            "url": BASE_URL.rstrip("/") + "/webhook",
+            "secret_token": WEBHOOK_SECRET
+        },
+        timeout=15
+    ).raise_for_status()
+
+
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", 10000))
-    )
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
