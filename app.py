@@ -67,16 +67,29 @@ def webhook():
         return "OK", 200
 
     replies = {
-        "/start": "Привет! Ratnik3000Bot запущен.\nНапиши /help.",
-        "/help": (
-            "Команды:\n/start\n/help\n/ping\n/time"
-            "\n/profile\n/about\n/download"
-        ),
-        "/ping": "Бот работает!",
-        "/profile": f"Твой Telegram ID: {user_id}",
-        "/about": "Ratnik3000Bot — личный помощник."
-    }
-
+    "/start": "Привет! Ratnik3000Bot запущен.\nНапиши /help.",
+    "/help": (
+        "Команды:\n"
+        "/start\n"
+        "/help\n"
+        "/ping\n"
+        "/time\n"
+        "/profile\n"
+        "/about\n"
+        "/download\n"
+        "/status\n"
+        "/devices"
+    ),
+    "/ping": "Бот работает!",
+    "/profile": f"Твой Telegram ID: {user_id}",
+    "/about": "Ratnik3000Bot — личный помощник.",
+    "/status": "Статус бота: работает.\nСтатус компьютеров пока не отслеживается.",
+    "/devices": (
+        "Список компьютеров:\n"
+        "Автоматическая регистрация устройств пока не настроена.\n"
+        "Для подключения используй RustDesk с подтверждением на каждом ПК."
+    )
+}
     if command == "/time":
         now = datetime.now(timezone.utc)
         answer = "Время UTC: " + now.strftime("%H:%M:%S")
